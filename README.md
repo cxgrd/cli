@@ -72,3 +72,6 @@ cxgrd check
 For more information, visit the [official website](https://www.cxgrd.com) or read the docs [here](https://docs.cxgrd.com).
 
 [Report Bug](https://github.com/cxgrd/cli/issues/new/choose) · [Request Feature](https://github.com/cxgrd/cli/issues/new/choose)
+
+### Contributing
+If you wish to contribute, read CONTRIBUTING.md
