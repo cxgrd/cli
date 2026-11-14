@@ -25,11 +25,12 @@ export class CgDirectory {
     this.cgPath = join(projectPath, '.cg');
   }
 
-  async initialize(): Promise<void> {
+  async initialize(): Promise<string | void> {
     try {
       await mkdir(this.cgPath, { recursive: true });
     } catch {
       // already exists
+      return "Directory already exists";
     }
   }
 

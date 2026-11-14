@@ -75,7 +75,7 @@ export async function authLogoutCommand(): Promise<void> {
       headers : stored?.token ? { Authorization: `Bearer ${stored.token}` } : {},
     })
   } catch{
-    //clearing cookie is sufficient, ignore errors}
+    //clearing cookie is sufficient, ignore errors
   }
   console.log(chalk.green('✓ Signed out. Pro features disabled until you log in again.'));
 }

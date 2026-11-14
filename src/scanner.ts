@@ -7,6 +7,12 @@ interface FileInfo {
   language: string;
 }
 
+export interface ScanError {
+  path: string;
+  code: string;
+  message: string;
+}
+
 export class FileScanner {
   private ignorePatterns: string[] = [
     'node_modules',
@@ -49,6 +55,8 @@ export class FileScanner {
     '.yml': 'yaml',
   };
 
+  public errors: ScanError[] = [];
+
   private shouldIgnore(filePath: string): boolean {
     return this.ignorePatterns.some(pattern => {
       const parts = filePath.replace(/\\/g, '/').split('/');
@@ -56,7 +64,17 @@ export class FileScanner {
     });
   }
 
+  private recordError(path: string, err: unknown) {
+    const e = err as NodeJS.ErrnoException;
+    this.errors.push({
+      path: path.replace(/\\/g, '/') || '.',
+      code: e.code ?? 'UNKNOWN',
+      message: e.message ?? String(err),
+    });
+  }
+
   async scanDirectory(rootPath: string): Promise<FileInfo[]> {
+    this.errors = [];
     const files: FileInfo[] = [];
 
     const walkDir = async (dir: string) => {
@@ -92,7 +110,10 @@ export class FileScanner {
           }
         }
       } catch (err) {
-        // Skip directories that can't be read
+        if (dir === rootPath) {
+          throw err;
+        }
+        this.recordError(relative(rootPath, dir), err);
       }
     };
 

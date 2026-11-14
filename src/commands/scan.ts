@@ -1,5 +1,5 @@
 import { resolve } from 'path';
-import { FileScanner } from '../scanner';
+import { FileScanner, ScanError } from '../scanner';
 import { DependencyGraphBuilder } from '../graph';
 import { CgDirectory } from '../cg-directory';
 import chalk from 'chalk';
@@ -17,6 +17,7 @@ import {
 } from '../auth/audit-usage';
 import { postAuditEvent, postHealthSnapshot } from '../team/cloud-client';
 import {resolveRepoFullName, resolveGitSha} from '../utils/git';
+import { stat } from 'fs/promises';
 
 function makeLogger(json: boolean) {
   return {
@@ -43,7 +44,6 @@ export interface ScanCommandOptions {
 
 export interface ScanResult {
   status: string;
-  error?: [];
   filesScanned?: number;
   graphNodes: number;
   totalDependencies: number;
@@ -51,7 +51,7 @@ export interface ScanResult {
   filesAdded: number;
   filesRemoved: number;
   dependencyChanges: number;
-  errors : [];
+  errors : ScanError[];
 }
 
 export async function scanCommand(
@@ -61,6 +61,10 @@ export async function scanCommand(
   const out = makeLogger(!!options.json);
   const json = !!options.json;
   const rootPath = resolve(projectPath || process.cwd());
+
+  const st = await stat(rootPath).catch(() => null);
+  if (!st) exitJson(json, `Path not found: ${rootPath}`, 'PATH_NOT_FOUND');
+  if (!st.isDirectory()) exitJson(json, `Not a directory: ${rootPath}`, 'NOT_A_DIRECTORY');
 
   out.log(chalk.blue('🔍 Scanning project...'));
   out.log(chalk.gray(`   Path: ${rootPath}`));
@@ -136,7 +140,15 @@ export async function scanCommand(
 
     const scanner = new FileScanner();
     const files = await scanner.scanDirectory(rootPath);
-    out.log(chalk.green(`✓ Found ${files.length} source files`));
+    if (files.length > 0) {
+      out.log(chalk.green(`✓ Found ${files.length} source files`));
+      if (scanner.errors.length > 0) {
+        out.log(chalk.yellow(`⚠ Skipped ${scanner.errors.length} unreadable path(s)`));
+      }
+    }
+    else {
+      out.log(chalk.red(`⚠ Found 0 source files`));
+    }
 
     const builder = new DependencyGraphBuilder();
     const graph = builder.buildGraph(files);
@@ -193,7 +205,7 @@ export async function scanCommand(
 
     out.log(chalk.green('✓ Scan complete!'));
     out.log(chalk.green('✓ Updated .cg/ (graph, symbols, arch, patterns, memory)'));
-    const status = "success";
+    const status = files.length === 0 ? "no_files_found" : scanner.errors.length > 0 ? "partial_success" : "success";
 
     if (!session || session.plan === 'free') {
       await incrementAuditCount();
@@ -262,7 +274,7 @@ export async function scanCommand(
       filesAdded: graphDiff.filesAdded.length,
       filesRemoved: graphDiff.filesRemoved.length,
       dependencyChanges: graphDiff.dependencyChanges,
-      errors: [],
+      errors: scanner.errors,
     };
 
     if (json) {
