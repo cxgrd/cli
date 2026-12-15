@@ -26,8 +26,13 @@ describe('evaluateOrgPolicy', () => {
     assert.equal(r.allowed, true);
   });
 
-  it('blocks owner on high risk level', () => {
+  it('allows owner on high risk level when under thresholds', () => {
     const r = evaluateOrgPolicy(40, 'high', 'owner', policy);
+    assert.equal(r.allowed, true);
+  });
+
+  it('still blocks owner above merge threshold', () => {
+    const r = evaluateOrgPolicy(90, 'high', 'owner', policy);
     assert.equal(r.allowed, false);
   });
 });
