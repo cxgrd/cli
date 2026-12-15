@@ -4,7 +4,7 @@
  * Detects what files are being changed and extracts intent from descriptions
  */
 
-import { execSync } from 'child_process';
+import { execFileSync, execSync } from 'child_process';
 
 export interface ChangedFilesInfo {
   files: string[];
@@ -54,6 +54,37 @@ export class ChangeDetector {
         confidence: 0,
       };
     }
+  }
+
+  /**
+   * Get files changed from the merge base of two refs to the head ref.
+   */
+  getMergeBaseChangedFiles(base: string, head: string): string[] {
+    const mergeBase = execFileSync(
+      'git',
+      ['merge-base', base, head],
+      {
+        cwd: this.projectRoot,
+        encoding: 'utf-8',
+        stdio: ['ignore', 'pipe', 'pipe'],
+      },
+    ).trim();
+
+    if (!mergeBase) {
+      throw new Error(`Unable to resolve merge base for ${base} and ${head}`);
+    }
+
+    const output = execFileSync(
+      'git',
+      ['diff', '--name-only', mergeBase, head],
+      {
+        cwd: this.projectRoot,
+        encoding: 'utf-8',
+        stdio: ['ignore', 'pipe', 'pipe'],
+      },
+    );
+
+    return output.split(/\r?\n/).filter(Boolean);
   }
 
   /**

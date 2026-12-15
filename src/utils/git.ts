@@ -1,4 +1,4 @@
-import { execSync } from 'child_process';
+import { execFileSync, execSync } from 'child_process';
 
 export async function resolveRepoFullName(Root_Path: string): Promise<string> {
   try {
@@ -11,9 +11,13 @@ export async function resolveRepoFullName(Root_Path: string): Promise<string> {
   }
 }
 
-export function resolveGitSha(Root_Path: string): string {
+export function resolveGitSha(Root_Path: string, ref = 'HEAD'): string {
   try {
-    return execSync('git rev-parse HEAD', { cwd: Root_Path, stdio: 'pipe' }).toString().trim();
+    return execFileSync(
+      'git',
+      ['rev-parse', `${ref}^{commit}`],
+      { cwd: Root_Path, encoding: 'utf-8', stdio: ['ignore', 'pipe', 'pipe'] },
+    ).trim();
   } catch {
     return `local-${Date.now()}`;
   }

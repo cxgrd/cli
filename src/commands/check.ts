@@ -14,12 +14,14 @@ import {
 } from '../auth/audit-usage';
 import { postCiCheckResult } from '../team/cloud-client';
 import { trackEvent } from '../telemetry';
-import { execSync } from 'child_process';
 import { BlastRadiusAnalyzer } from '../utils/blast-radius-analyzer';
 import {resolveRepoFullName, resolveGitSha} from '../utils/git';
+import { ChangeDetector } from '../utils/change-detector';
 
 export interface CheckCommandOptions {
   scope?: CheckScope;
+  base?: string;
+  head?: string;
   skipStructural?: boolean;
   skipCompiler?: boolean;
   strict?: boolean;
@@ -102,7 +104,10 @@ export async function checkCommand(
       exitJson(json, '✗ No dependency graph found. Run "cxgrd scan" first.', err_code);
     }
 
-    const scopeFiles = scope === 'all' ? null : resolveScopeFiles(rootPath, scope);
+    const scopeFiles =
+      scope === 'all'
+        ? null
+        : resolveScopeFiles(rootPath, scope, options.base, options.head);
     if (scopeFiles && scopeFiles.size === 0) {
       exitJson(json, '   No files in scope — skipping checks.', 'NO_FILES_IN_SCOPE');
     }
@@ -115,6 +120,8 @@ export async function checkCommand(
     const result = await runCheck(graph, arch, {
       projectPath: rootPath,
       scope,
+      base: options.base,
+      head: options.head,
       skipStructural: options.skipStructural ?? false,
       skipCompiler:   options.skipCompiler   ?? false,
       strict:         options.strict         ?? false,
@@ -184,11 +191,13 @@ export async function checkCommand(
     // ── CI mode: post result to server so GitHub commit status is updated ─────
     // CI mode: post result to server so GitHub commit status is updated
 
-    const gitRef = await resolveGitSha(rootPath);
+    const gitRef = await resolveGitSha(rootPath, options.head ?? 'HEAD');
     const repoId = await resolveRepoFullName(rootPath);
 
-    const changedFiles = execSync('git diff --name-only origin/main...HEAD')
-      .toString().trim().split('\n').filter(Boolean);
+    const changedFiles = new ChangeDetector(rootPath).getMergeBaseChangedFiles(
+      options.base ?? 'origin/main',
+      options.head ?? 'HEAD',
+    );
 
     // graph is already in scope from above — no need to re-read
     const analyzer = new BlastRadiusAnalyzer(graph);

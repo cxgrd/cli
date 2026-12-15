@@ -62,6 +62,7 @@ cxgrd check
 - `cxgrd input` → reads graph + architecture + history, writes to history.json
 - `cxgrd prompt` → builds a deterministic coding prompt from the request and blast-radius results
 - `cxgrd check` → reads graph + compiler output, writes result to history.json
+- `cxgrd check --changed --base origin/main --head HEAD` → checks files changed from the merge base
 - `cxgrd auth login` → log in for Pro, Team, and Enterprise users
 - `cxgrd doctor` → verifies toolchain readiness before strict checks
 - `cxgrd watch` → monitors dependency changes in real time

@@ -67,7 +67,9 @@ async function main() {
           y
             .positional('path', { describe: 'Project path (default: current directory)', type: 'string' })
             .option('staged',          { describe: 'Only check git staged files', type: 'boolean', default: false })
-            .option('changed',         { describe: 'Only check staged and unstaged changed files', type: 'boolean', default: false })
+            .option('changed',         { describe: 'Only check changed files (working tree, or merge-base range with --base/--head)', type: 'boolean', default: false })
+            .option('base',            { describe: 'Base ref for merge-base changed-file detection', type: 'string' })
+            .option('head',            { describe: 'Head ref for merge-base changed-file detection', type: 'string' })
             .option('skip-compiler',   { describe: 'Skip compiler-backed verification', type: 'boolean', default: false })
             .option('skip-structural', { describe: 'Skip structural graph checks', type: 'boolean', default: false })
             .option('strict',          { describe: 'Fail if a detected language compiler was skipped', type: 'boolean', default: false })
@@ -78,6 +80,8 @@ async function main() {
           trackEvent('cli_check', { scope, strict: !!argv.strict, ci: !!argv.ci });
           await checkCommand(argv.path as string, {
             scope,
+            base: argv.base,
+            head: argv.head,
             skipCompiler:   argv.skipCompiler,
             skipStructural: argv.skipStructural,
             strict:         argv.strict,
@@ -155,7 +159,7 @@ async function main() {
             .option('debounce',  { type: 'number', default: 500 }),
         async (argv: any) => { trackEvent('cli_watch'); await watchCommand(argv.path as string, { debounce: argv.debounce }); },
       )
-      .version('1.1.3')
+      .version('1.1.4')
       .help()
       .alias('h', 'help')
       .epilogue(chalk.gray('For more information, visit: https://www.cxgrd.com'))

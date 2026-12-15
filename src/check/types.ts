@@ -40,6 +40,8 @@ export type CheckScope = 'all' | 'staged' | 'changed';
 export interface CheckOptions {
   projectPath: string;
   scope: CheckScope;
+  base?: string;
+  head?: string;
   skipStructural: boolean;
   skipCompiler: boolean;
   /** Fail when a detected language's compiler did not run (e.g. Pyright missing). */

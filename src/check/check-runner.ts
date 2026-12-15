@@ -10,7 +10,12 @@ export async function runCheck(
   arch: any,
   options: CheckOptions,
 ): Promise<CheckResult> {
-  const scopeFiles = resolveScopeFiles(options.projectPath, options.scope);
+  const scopeFiles = resolveScopeFiles(
+    options.projectPath,
+    options.scope,
+    options.base,
+    options.head,
+  );
   const issues: CheckIssue[] = [];
 
   if (!options.skipStructural) {

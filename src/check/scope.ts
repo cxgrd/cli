@@ -16,15 +16,25 @@ export function normalizeProjectPath(projectRoot: string, filePath: string): str
 export function resolveScopeFiles(
   projectRoot: string,
   scope: 'all' | 'staged' | 'changed',
+  base?: string,
+  head?: string,
 ): Set<string> | null {
   if (scope === 'all') {
     return null;
   }
 
   const detector = new ChangeDetector(projectRoot);
-  const changed = detector.getChangedFiles();
-  const raw =
-    scope === 'staged' ? changed.stagedFiles : [...new Set([...changed.stagedFiles, ...changed.unstaged])];
+  let raw: string[];
+
+  if (scope === 'changed' && (base !== undefined || head !== undefined)) {
+    raw = detector.getMergeBaseChangedFiles(base ?? 'origin/main', head ?? 'HEAD');
+  } else {
+    const changed = detector.getChangedFiles();
+    raw =
+      scope === 'staged'
+        ? changed.stagedFiles
+        : [...new Set([...changed.stagedFiles, ...changed.unstaged])];
+  }
 
   const scoped = new Set<string>();
   for (const file of raw) {
