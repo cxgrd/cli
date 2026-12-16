@@ -68,6 +68,19 @@ cxgrd check
 - `cxgrd watch` → monitors dependency changes in real time
 - `cxgrd init-hooks` → installs pre-commit checks automatically
 
+### JSON output for automation
+
+`cxgrd scan --json`, `cxgrd input --json`, and `cxgrd check --json` emit versioned JSON on stdout.
+Their version 1 JSON Schemas are published in the npm package under `schemas/`:
+
+- `schemas/scan-output.v1.schema.json`
+- `schemas/input-output.v1.schema.json`
+- `schemas/check-output.v1.schema.json`
+
+Successful outputs retain each command's result fields and include `schemaVersion: 1`.
+Errors use `{ "schemaVersion": 1, "error": "...", "code": "..." }`. JSON mode reserves
+stdout for that single JSON document; human-readable output remains the default.
+
 ---
 
 For more information, visit the [official website](https://www.cxgrd.com) or read the docs [here](https://docs.cxgrd.com).

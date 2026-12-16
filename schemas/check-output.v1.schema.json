@@ -1,0 +1,156 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://cxgrd.com/schemas/check-output.v1.schema.json",
+  "title": "CXGRD check JSON output, version 1",
+  "oneOf": [
+    { "$ref": "#/definitions/result" },
+    { "$ref": "#/definitions/errorResult" }
+  ],
+  "definitions": {
+    "result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schemaVersion",
+        "passed",
+        "issues",
+        "summary",
+        "compilerSummary",
+        "skippedLanguages",
+        "blastResult"
+      ],
+      "properties": {
+        "schemaVersion": { "const": 1 },
+        "passed": { "type": "boolean" },
+        "issues": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/checkIssue" }
+        },
+        "summary": { "type": "string" },
+        "compilerSummary": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/compilerSummary" }
+        },
+        "skippedLanguages": {
+          "type": "array",
+          "items": { "enum": ["typescript", "python", "rust"] }
+        },
+        "blastResult": { "$ref": "#/definitions/blastResult" }
+      }
+    },
+    "checkIssue": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["severity", "message", "source"],
+      "properties": {
+        "severity": { "enum": ["error", "warning", "info"] },
+        "message": { "type": "string" },
+        "file": { "type": "string" },
+        "line": { "type": "integer", "minimum": 0 },
+        "column": { "type": "integer", "minimum": 0 },
+        "code": { "type": "string" },
+        "source": { "enum": ["structural", "compiler"] },
+        "language": { "type": "string" }
+      }
+    },
+    "compilerSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "language",
+        "tool",
+        "projectRoot",
+        "passed",
+        "errorCount",
+        "warningCount",
+        "skipped"
+      ],
+      "properties": {
+        "language": { "type": "string" },
+        "tool": { "type": "string" },
+        "projectRoot": { "type": "string" },
+        "passed": { "type": "boolean" },
+        "errorCount": { "type": "integer", "minimum": 0 },
+        "warningCount": { "type": "integer", "minimum": 0 },
+        "skipped": { "type": "boolean" },
+        "skipReason": { "type": "string" }
+      }
+    },
+    "blastResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "directlyAffected",
+        "transitivelyAffected",
+        "potentiallyAffected",
+        "totalRisk",
+        "riskLevel",
+        "affectedFiles",
+        "changeTypes",
+        "recommendations"
+      ],
+      "properties": {
+        "directlyAffected": { "type": "integer", "minimum": 0 },
+        "transitivelyAffected": { "type": "integer", "minimum": 0 },
+        "potentiallyAffected": { "type": "integer", "minimum": 0 },
+        "totalRisk": { "type": "number", "minimum": 0 },
+        "riskLevel": { "enum": ["critical", "high", "medium", "low"] },
+        "affectedFiles": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/impactedFile" }
+        },
+        "changeTypes": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/changeType" }
+        },
+        "recommendations": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    },
+    "impactedFile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "reason",
+        "severity",
+        "distance",
+        "impactType",
+        "changeRequired"
+      ],
+      "properties": {
+        "path": { "type": "string" },
+        "reason": { "type": "string" },
+        "severity": { "enum": ["critical", "high", "medium", "low"] },
+        "distance": { "type": "integer", "minimum": 0 },
+        "impactType": { "enum": ["direct", "transitive", "potential"] },
+        "changeRequired": { "type": "boolean" },
+        "suggestedFix": { "type": "string" }
+      }
+    },
+    "changeType": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "description", "confidence"],
+      "properties": {
+        "type": {
+          "enum": ["function", "class", "type", "export", "import", "schema", "config", "unknown"]
+        },
+        "description": { "type": "string" },
+        "confidence": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    },
+    "errorResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schemaVersion", "error", "code"],
+      "properties": {
+        "schemaVersion": { "const": 1 },
+        "error": { "type": "string" },
+        "code": { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}

@@ -17,6 +17,7 @@ import { trackEvent } from '../telemetry';
 import { BlastRadiusAnalyzer } from '../utils/blast-radius-analyzer';
 import {resolveRepoFullName, resolveGitSha} from '../utils/git';
 import { ChangeDetector } from '../utils/change-detector';
+import { emitJsonError, emitJsonOutput } from '../utils/json-output';
 
 export interface CheckCommandOptions {
   scope?: CheckScope;
@@ -43,7 +44,7 @@ function makeLogger(json: boolean) {
 
 function exitJson(json: boolean, error: string, code: string): never {
   if (json) {
-    console.log(JSON.stringify({ error, code }));
+    emitJsonError(error, code);
   } else {
     console.error(chalk.red(`\n✗ ${error}`));
   }
@@ -225,7 +226,7 @@ export async function checkCommand(
 
     result.blastResult = blastResult;
     if (json) {
-      console.log(JSON.stringify(result));
+      emitJsonOutput(result);
     }
 
     // In CI mode, exit 1 on any failure — no exceptions

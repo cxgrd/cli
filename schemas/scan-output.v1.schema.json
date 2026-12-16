@@ -1,0 +1,78 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://cxgrd.com/schemas/scan-output.v1.schema.json",
+  "title": "CXGRD scan JSON output, version 1",
+  "oneOf": [
+    { "$ref": "#/definitions/scanResult" },
+    { "$ref": "#/definitions/cloudPullResult" },
+    { "$ref": "#/definitions/errorResult" }
+  ],
+  "definitions": {
+    "scanResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schemaVersion",
+        "status",
+        "filesScanned",
+        "graphNodes",
+        "totalDependencies",
+        "languages",
+        "filesAdded",
+        "filesRemoved",
+        "dependencyChanges",
+        "errors"
+      ],
+      "properties": {
+        "schemaVersion": { "const": 1 },
+        "status": { "enum": ["success", "partial_success", "no_files_found"] },
+        "filesScanned": { "type": "integer", "minimum": 0 },
+        "graphNodes": { "type": "integer", "minimum": 0 },
+        "totalDependencies": { "type": "integer", "minimum": 0 },
+        "languages": {
+          "type": "object",
+          "additionalProperties": { "type": "integer", "minimum": 0 }
+        },
+        "filesAdded": { "type": "integer", "minimum": 0 },
+        "filesRemoved": { "type": "integer", "minimum": 0 },
+        "dependencyChanges": { "type": "integer", "minimum": 0 },
+        "errors": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/scanError" }
+        }
+      }
+    },
+    "cloudPullResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schemaVersion", "status", "source", "uploadedBy", "gitRef"],
+      "properties": {
+        "schemaVersion": { "const": 1 },
+        "status": { "const": "success" },
+        "source": { "const": "cloud" },
+        "uploadedBy": { "type": ["string", "null"] },
+        "gitRef": { "type": ["string", "null"] }
+      }
+    },
+    "scanError": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "code", "message"],
+      "properties": {
+        "path": { "type": "string" },
+        "code": { "type": "string" },
+        "message": { "type": "string" }
+      }
+    },
+    "errorResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schemaVersion", "error", "code"],
+      "properties": {
+        "schemaVersion": { "const": 1 },
+        "error": { "type": "string" },
+        "code": { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}

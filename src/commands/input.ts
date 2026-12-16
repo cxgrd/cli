@@ -13,6 +13,16 @@ import {
   AuditUsageExceededError,
 } from '../auth/audit-usage';
 import chalk from 'chalk';
+import { emitJsonError, emitJsonOutput } from '../utils/json-output';
+
+function exitJson(json: boolean, error: string, code: string): never {
+  if (json) {
+    emitJsonError(error, code);
+  } else {
+    RichOutput.error(error);
+  }
+  process.exit(1);
+}
 
 export async function inputCommand(
   description: string,
@@ -34,12 +44,7 @@ export async function inputCommand(
         await checkFreeAuditLimit();
       } catch (err) {
         if (err instanceof AuditUsageExceededError) {
-          if (json) {
-            console.log(JSON.stringify({ error: err.message, code: 'AUDIT_LIMIT_EXCEEDED' }));
-          } else {
-            RichOutput.error(err.message);
-          }
-          process.exit(1);
+          exitJson(json, err.message, 'AUDIT_LIMIT_EXCEEDED');
         }
         throw err;
       }
@@ -49,12 +54,7 @@ export async function inputCommand(
     const graph = await cgDir.readGraph();
 
     if (!graph) {
-      if (json) {
-        console.log(JSON.stringify({ error: 'No dependency graph found. Run "cxgrd scan" first.', code: 'NO_GRAPH' }));
-      } else {
-        RichOutput.error('No dependency graph found. Run "cxgrd scan" first.');
-      }
-      process.exit(1);
+      exitJson(json, 'No dependency graph found. Run "cxgrd scan" first.', 'NO_GRAPH');
     }
 
     const allFiles = Object.keys(graph.files || {});
@@ -149,7 +149,9 @@ export async function inputCommand(
     });
 
     if (!json) RichOutput.success('Blast radius analysis saved to history');
-    console.log(chalk.gray('   Tip: run `cxgrd prompt "same description"` to generate a coding prompt targeting these files.'));
+    if (!json) {
+      console.log(chalk.gray('   Tip: run `cxgrd prompt "same description"` to generate a coding prompt targeting these files.'));
+    }
 
     if (!session || session.plan === 'free') {
       await incrementAuditCount();
@@ -165,14 +167,14 @@ export async function inputCommand(
     });
 
     if (json) {
-      console.log(JSON.stringify(result));
+      emitJsonOutput(result);
     }
 
     return result;
 
   } catch (err: any) {
-    if (!json) RichOutput.error(err.message);
-    process.exit(1);
+    const message = err instanceof Error ? err.message : String(err);
+    exitJson(json, message, 'INPUT_FAILED');
   }
 }
 

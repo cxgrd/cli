@@ -16,7 +16,10 @@ import { printFirstRunNotice, trackEvent, optOut, optIn, isOptedOut } from './te
 
 async function main() {
   await loadCxgrdEnv();
-  printFirstRunNotice();
+  const jsonOutputRequested = hideBin(process.argv).some(
+    (arg) => arg === '--json' || arg.startsWith('--json='),
+  );
+  if (!jsonOutputRequested) printFirstRunNotice();
 
   try {
     await yargs(hideBin(process.argv))

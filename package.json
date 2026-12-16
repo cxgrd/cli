@@ -8,6 +8,7 @@
   },
   "files": [
     "dist/**/*",
+    "schemas/**/*.json",
     "README.md",
     "LICENSE"
   ],
@@ -27,6 +28,7 @@
   "devDependencies": {
     "@types/node": "^20.10.6",
     "@types/yargs": "^17.0.31",
+    "ajv": "^8.20.0",
     "tsx": "^4.7.0"
   },
   "engines": {

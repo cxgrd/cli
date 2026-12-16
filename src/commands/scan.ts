@@ -17,6 +17,7 @@ import {
 } from '../auth/audit-usage';
 import { postAuditEvent, postHealthSnapshot } from '../team/cloud-client';
 import {resolveRepoFullName, resolveGitSha} from '../utils/git';
+import { emitJsonError, emitJsonOutput } from '../utils/json-output';
 import { stat } from 'fs/promises';
 
 function makeLogger(json: boolean) {
@@ -28,7 +29,7 @@ function makeLogger(json: boolean) {
 
 function exitJson(json: boolean, error: string, code: string): never {
   if (json) {
-    console.log(JSON.stringify({ error, code }));
+    emitJsonError(error, code);
   } else {
     console.error(chalk.red(`\n✗ ${error}`));
   }
@@ -43,11 +44,11 @@ export interface ScanCommandOptions {
 }
 
 export interface ScanResult {
-  status: string;
+  status: 'success' | 'partial_success' | 'no_files_found';
   filesScanned?: number;
   graphNodes: number;
   totalDependencies: number;
-  languages : {};
+  languages: Record<string, number>;
   filesAdded: number;
   filesRemoved: number;
   dependencyChanges: number;
@@ -97,12 +98,12 @@ export async function scanCommand(
       out.log(chalk.gray(`   Ref: ${bundle.gitRef ?? 'unknown'}`));
 
       if (json) {
-        console.log(JSON.stringify({
+        emitJsonOutput({
           status: 'success',
           source: 'cloud',
           uploadedBy: bundle.uploadedBy ?? null,
           gitRef: bundle.gitRef ?? null,
-        }));
+        });
       }
       return;
     }
@@ -111,16 +112,13 @@ export async function scanCommand(
     // ── Team flag validation ──────────────────────────────────────────────────
     if (options.team) {
       if (!session) {
-        out.error(chalk.red('\n✗ Not authenticated. Run: cxgrd auth login'));
-        process.exit(1);
+        exitJson(json, 'Not authenticated. Run: cxgrd auth login', 'NOT_AUTHENTICATED');
       }
       if (session.plan !== 'team') {
-        out.error(chalk.red('\n✗ --team requires a Team plan. Upgrade at https://www.cxgrd.com/pricing'));
-        process.exit(1);
+        exitJson(json, '--team requires a Team plan. Upgrade at https://www.cxgrd.com/pricing', 'PLAN_REQUIRED');
       }
       if (!session.orgId) {
-        out.error(chalk.red('\n✗ No team associated with your account. Ask your team owner to invite you.'));
-        process.exit(1);
+        exitJson(json, 'No team associated with your account. Ask your team owner to invite you.', 'NO_TEAM');
       }
       out.log(chalk.gray(`   Team: ${session.orgName ?? session.orgId} (${session.role})`));
     }
@@ -131,8 +129,7 @@ export async function scanCommand(
         await checkFreeAuditLimit();
       } catch (err) {
         if (err instanceof AuditUsageExceededError) {
-          out.error(chalk.red(`\n✗ ${err.message}`));
-          process.exit(1);
+          exitJson(json, err.message, 'AUDIT_LIMIT_EXCEEDED');
         }
         throw err;
       }
@@ -229,8 +226,7 @@ export async function scanCommand(
       } catch (syncErr: unknown) {
         const msg = syncErr instanceof Error ? syncErr.message : String(syncErr);
         if (options.team) {
-          out.error(chalk.red(`✗ Team sync failed: ${msg}`));
-          process.exit(1);
+          exitJson(json, `Team sync failed: ${msg}`, 'TEAM_SYNC_FAILED');
         }
         out.log(chalk.yellow(`   Sync skipped: ${msg}`));
       }
@@ -278,15 +274,14 @@ export async function scanCommand(
     };
 
     if (json) {
-      console.log(JSON.stringify(scanres));
+      emitJsonOutput(scanres);
     }
 
     return scanres;
 
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : String(err);
-    out.error(chalk.red(`✗ Error: ${message}`));
-    process.exit(1);
+    exitJson(json, message, 'SCAN_FAILED');
   }
 }
 
