@@ -194,6 +194,14 @@ export async function checkCommand(
 
     const gitRef = await resolveGitSha(rootPath, options.head ?? 'HEAD');
     const repoId = await resolveRepoFullName(rootPath);
+    const [repoOwner, repoName, ...extraRepoParts] = repoId.split('/');
+    if (isCi && (!repoOwner || !repoName || extraRepoParts.length > 0)) {
+      exitJson(
+        json,
+        `Could not determine GitHub owner/repository from "${repoId}". Configure the origin remote as owner/repo.`,
+        'INVALID_REPOSITORY',
+      );
+    }
 
     const changedFiles = new ChangeDetector(rootPath).getMergeBaseChangedFiles(
       options.base ?? 'origin/main',
@@ -206,8 +214,10 @@ export async function checkCommand(
     const blastResult = analyzer.analyze(changedFiles);
 
     if (isCi && session?.orgId) {
-      postCiCheckResult(session, {
+      const ciResult = await postCiCheckResult(session, {
         repoId,
+        repoOwner,
+        repoName,
         gitRef,
         changedFiles,
         blastRadius:   blastResult.totalRisk,
@@ -217,9 +227,14 @@ export async function checkCommand(
         issueCount:    result.issues.length,
         errorCount:    result.issues.filter(i => i.severity === 'error').length,
         summary:       result.summary,
-      }).catch(err => {
-        out.warn(chalk.yellow(`   ⚠ Could not post CI result to server: ${err.message}`));
       });
+      if (ciResult.result === 'blocked') {
+        result.passed = false;
+        if (ciResult.reason) result.summary += ` · Team policy: ${ciResult.reason}`;
+        out.error(chalk.red(
+          `\n✗ GitHub status reports this check as blocked${ciResult.reason ? `: ${ciResult.reason}` : '.'}`,
+        ));
+      }
     }
 
     trackEvent('cli_check', { scope, strict: !!options.strict, ci: isCi, passed: result.passed });
