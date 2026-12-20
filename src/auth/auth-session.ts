@@ -1,4 +1,4 @@
-import { randomUUID } from 'crypto';
+import { randomBytes, randomUUID } from 'crypto';
 import { envString } from '../config/env';
 import { readAuth, type StoredAuth } from './auth-store';
 import { normalizePlan, type SubscriptionPlan } from './plans';
@@ -88,7 +88,7 @@ export async function resolveActiveSession(): Promise<ActiveSession | null> {
   };
 }
 
-export async function pollAuthSession(sessionId: string): Promise<StoredAuth> {
+export async function pollAuthSession(sessionId: string, pollToken: string): Promise<StoredAuth> {
   const baseUrl = envString('CXGRD_AUTH_BASE_URL', 'https://www.cxgrd.com').replace(/\/$/, '');
   const url     = `${baseUrl}/api/auth/cli/session/${sessionId}`;
   const started = Date.now();
@@ -96,7 +96,13 @@ export async function pollAuthSession(sessionId: string): Promise<StoredAuth> {
   while (Date.now() - started < POLL_TIMEOUT_MS) {
     let response: Response;
     try {
-      response = await fetch(url, { method: 'GET', headers: { Accept: 'application/json' } });
+      response = await fetch(url, {
+        method: 'GET',
+        headers: {
+          Accept: 'application/json',
+          'x-cxgrd-cli-poll-token': pollToken,
+        },
+      });
     } catch {
       await sleep(POLL_INTERVAL_MS);
       continue;
@@ -152,6 +158,15 @@ export async function pollAuthSession(sessionId: string): Promise<StoredAuth> {
 
 export function createCliSessionId(): string {
   return randomUUID();
+}
+
+export function createCliVerificationCode(): string {
+  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  return Array.from(randomBytes(10), (byte) => alphabet[byte % alphabet.length]).join('');
+}
+
+export function createCliPollToken(): string {
+  return randomBytes(32).toString('base64url');
 }
 
 export function buildCliAuthUrl(sessionId: string): string {
