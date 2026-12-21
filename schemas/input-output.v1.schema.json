@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://cxgrd.com/schemas/input-output.v1.schema.json",
+  "$id": "https://www.cxgrd.com/schemas/input-output.v1.schema.json",
   "title": "CXGRD input JSON output, version 1",
   "oneOf": [
     { "$ref": "#/definitions/result" },
