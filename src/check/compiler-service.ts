@@ -1,6 +1,8 @@
 import type { CheckIssue, CompilerRunSummary } from './types';
 import {
   discoverPythonProjects,
+  discoverJavaProjects,
+  discoverJavaScriptProjects,
   discoverRustWorkspaces,
   discoverTypeScriptProjects,
   projectOverlapsScope,
@@ -9,6 +11,8 @@ import { filterIssuesByScope, normalizeProjectPath } from './scope';
 import { verifyTypeScriptProject } from './verifiers/typescript';
 import { verifyPythonProject } from './verifiers/python';
 import { verifyRustWorkspace } from './verifiers/rust';
+import { verifyJavaScriptProject } from './verifiers/javascript';
+import { verifyJavaProject } from './verifiers/java';
 
 export async function runCompilerChecks(
   projectRoot: string,
@@ -23,6 +27,18 @@ export async function runCompilerChecks(
       continue;
     }
     const { issues, summary } = await verifyTypeScriptProject(project, projectRoot);
+    summaries.push(summary);
+    allIssues.push(
+      ...filterIssuesByScope(normalizeIssuePaths(issues, projectRoot), scopeFiles, projectRoot),
+    );
+  }
+
+  const jsProjects = await discoverJavaScriptProjects(projectRoot);
+  for (const project of jsProjects) {
+    if (!projectOverlapsScope(project.rootDir, projectRoot, scopeFiles)) {
+      continue;
+    }
+    const { issues, summary } = await verifyJavaScriptProject(project, projectRoot);
     summaries.push(summary);
     allIssues.push(
       ...filterIssuesByScope(normalizeIssuePaths(issues, projectRoot), scopeFiles, projectRoot),
@@ -53,7 +69,25 @@ export async function runCompilerChecks(
     );
   }
 
-  if (tsProjects.length === 0 && pyProjects.length === 0 && rustWorkspaces.length === 0) {
+  const javaProjects = await discoverJavaProjects(projectRoot);
+  for (const project of javaProjects) {
+    if (!projectOverlapsScope(project.rootDir, projectRoot, scopeFiles)) {
+      continue;
+    }
+    const { issues, summary } = await verifyJavaProject(project, projectRoot);
+    summaries.push(summary);
+    allIssues.push(
+      ...filterIssuesByScope(normalizeIssuePaths(issues, projectRoot), scopeFiles, projectRoot),
+    );
+  }
+
+  if (
+    tsProjects.length === 0 &&
+    jsProjects.length === 0 &&
+    pyProjects.length === 0 &&
+    rustWorkspaces.length === 0 &&
+    javaProjects.length === 0
+  ) {
     summaries.push({
       language: 'none',
       tool: 'none',
@@ -62,7 +96,7 @@ export async function runCompilerChecks(
       errorCount: 0,
       warningCount: 0,
       skipped: true,
-      skipReason: 'No TypeScript, Python, or Rust projects detected',
+      skipReason: 'No TypeScript, JavaScript, Python, Rust, or Java projects detected',
     });
   }
 
