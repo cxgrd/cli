@@ -1,4 +1,4 @@
-export type CompilerLanguage = 'typescript' | 'python' | 'rust';
+export type CompilerLanguage = 'typescript' | 'javascript' | 'python' | 'rust' | 'java';
 
 export interface ToolProbe {
   name: string;
@@ -10,8 +10,10 @@ export interface ToolProbe {
 
 export interface ProjectCompilerNeeds {
   typescript: { count: number; paths: string[] };
+  javascript: { count: number; paths: string[] };
   python: { count: number; paths: string[] };
   rust: { count: number; paths: string[] };
+  java: { count: number; paths: string[] };
 }
 
 export interface DoctorReport {
