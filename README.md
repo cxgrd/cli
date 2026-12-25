@@ -7,7 +7,7 @@
 
 <p align="center">
   <img alt="License" src="https://img.shields.io/badge/License-MIT%20-4f5d75?style=flat-square" />
-  <img alt="Release" src="https://img.shields.io/badge/release-v1.2.2-8b5cf6?style=flat-square" />
+  <img alt="Release" src="https://img.shields.io/badge/release-v1.3.0-8b5cf6?style=flat-square" />
 </p>
 
 <h1 align="center">Architectural Guardrail for AI-native development</h1>
@@ -62,6 +62,7 @@ cxgrd check
 - `cxgrd input` → reads graph + architecture + history, writes to history.json
 - `cxgrd prompt` → builds a deterministic coding prompt from the request and blast-radius results
 - `cxgrd check` → reads graph + compiler output, writes result to history.json
+- Compiler checks cover TypeScript, JavaScript syntax (`node --check`), Python, Rust, and Java (`javac`).
 - `cxgrd check --changed --base origin/main --head HEAD` → checks files changed from the merge base
 - `cxgrd check --ci` → waits for the team API to confirm a GitHub commit status; reporting failures fail the command
 - `cxgrd auth login` → log in for Pro, Team, and Enterprise users
