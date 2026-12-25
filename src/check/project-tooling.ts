@@ -16,6 +16,11 @@ export interface PythonProject {
   configPath?: string;
 }
 
+export interface SourceProject {
+  rootDir: string;
+  files: string[];
+}
+
 const IGNORE_DIRS = new Set([
   'node_modules',
   '.git',
@@ -106,6 +111,19 @@ export async function discoverPythonProjects(projectRoot: string): Promise<Pytho
     rootDir,
     configPath: pyproject.find((p) => dirname(p) === rootDir),
   }));
+}
+
+export async function discoverJavaScriptProjects(projectRoot: string): Promise<SourceProject[]> {
+  const files = await walkForFiles(
+    projectRoot,
+    (name) => /\.(?:js|mjs|cjs)$/i.test(name),
+  );
+  return files.length > 0 ? [{ rootDir: projectRoot, files }] : [];
+}
+
+export async function discoverJavaProjects(projectRoot: string): Promise<SourceProject[]> {
+  const files = await walkForFiles(projectRoot, (name) => name.endsWith('.java'));
+  return files.length > 0 ? [{ rootDir: projectRoot, files }] : [];
 }
 
 export function projectOverlapsScope(
