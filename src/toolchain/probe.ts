@@ -37,12 +37,32 @@ export async function probeRuntime(): Promise<ToolProbe[]> {
     requiredForCxgrd: false,
   });
 
+  probes.push({
+    name: 'JavaScript (Node.js)',
+    status: nodeMajor >= MIN_NODE_MAJOR ? 'ok' : 'missing',
+    detail:
+      nodeMajor >= MIN_NODE_MAJOR
+        ? `v${process.versions.node} (required >=${MIN_NODE_MAJOR})`
+        : `v${process.versions.node} — upgrade to Node ${MIN_NODE_MAJOR}+`,
+    installHint: 'https://nodejs.org/',
+    requiredForCxgrd: false,
+  });
+
   const hasPyright = await commandExists('pyright');
   probes.push({
     name: 'Pyright',
     status: hasPyright ? 'ok' : 'missing',
     detail: hasPyright ? 'on PATH' : 'not on PATH',
     installHint: 'pip install pyright',
+    requiredForCxgrd: false,
+  });
+
+  const hasJavac = await commandExists('javac');
+  probes.push({
+    name: 'Java (javac)',
+    status: hasJavac ? 'ok' : 'missing',
+    detail: hasJavac ? 'on PATH' : 'not on PATH',
+    installHint: 'Install a JDK and add javac to PATH',
     requiredForCxgrd: false,
   });
 
@@ -62,10 +82,14 @@ export function toolReadyForLanguage(probes: ToolProbe[], language: CompilerLang
   switch (language) {
     case 'typescript':
       return probes.find((p) => p.name.startsWith('TypeScript'))?.status === 'ok';
+    case 'javascript':
+      return probes.find((p) => p.name.startsWith('JavaScript'))?.status === 'ok';
     case 'python':
       return probes.find((p) => p.name === 'Pyright')?.status === 'ok';
     case 'rust':
       return probes.find((p) => p.name.startsWith('Cargo'))?.status === 'ok';
+    case 'java':
+      return probes.find((p) => p.name.startsWith('Java ('))?.status === 'ok';
   }
 }
 
@@ -80,9 +104,13 @@ export function evaluateStrictReadiness(
       const probe = probes.find((p) =>
         lang === 'typescript'
           ? p.name.startsWith('TypeScript')
-          : lang === 'python'
-            ? p.name === 'Pyright'
-            : p.name.startsWith('Cargo'),
+          : lang === 'javascript'
+            ? p.name.startsWith('JavaScript')
+            : lang === 'python'
+              ? p.name === 'Pyright'
+              : lang === 'rust'
+                ? p.name.startsWith('Cargo')
+                : p.name.startsWith('Java ('),
       );
       blockers.push(
         `${lang}: ${probe?.installHint ? `install via ${probe.installHint}` : probe?.detail || 'tool missing'}`,
@@ -96,8 +124,10 @@ export function evaluateStrictReadiness(
 function languagesFromNeeds(needs: ProjectCompilerNeeds): CompilerLanguage[] {
   const langs: CompilerLanguage[] = [];
   if (needs.typescript.count > 0) langs.push('typescript');
+  if (needs.javascript.count > 0) langs.push('javascript');
   if (needs.python.count > 0) langs.push('python');
   if (needs.rust.count > 0) langs.push('rust');
+  if (needs.java.count > 0) langs.push('java');
   return langs;
 }
 
