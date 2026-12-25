@@ -1,3 +1,5 @@
+import { posix } from 'path';
+
 export interface ChangeType {
   type: 'function' | 'class' | 'type' | 'export' | 'import' | 'schema' | 'config' | 'unknown';
   description: string;
@@ -67,12 +69,17 @@ export class BlastRadiusAnalyzer {
   private buildReverseGraph(): void {
     for (const [filePath, node] of Object.entries(this.graph.files || {})) {
       for (const dep of node.dependencies || []) {
+
+        const target = dep.to.startsWith('.') && node.language !== 'python'
+          ? posix.join(posix.dirname(filePath), dep.to).replace(/\.jsx?$/, '')
+          : dep.to;
+          
         // Raw key
-        if (!this.reverseGraph.has(dep.to)) this.reverseGraph.set(dep.to, new Set());
-        this.reverseGraph.get(dep.to)!.add(filePath);
+        if (!this.reverseGraph.has(target)) this.reverseGraph.set(target, new Set());
+        this.reverseGraph.get(target)!.add(filePath);
 
         // Normalized file-path keys
-        for (const candidate of this.normalizeImportToFilePath(dep.to, node.language)) {
+        for (const candidate of this.normalizeImportToFilePath(target, node.language)) {
           if (!this.reverseGraph.has(candidate)) this.reverseGraph.set(candidate, new Set());
           this.reverseGraph.get(candidate)!.add(filePath);
         }
