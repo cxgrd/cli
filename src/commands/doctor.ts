@@ -76,17 +76,21 @@ function printProjectNeeds(
   }
 
   printLangLine('TypeScript', needs.typescript.count, needs.typescript.paths, 'bundled with cxgrd');
+  printLangLine('JavaScript', needs.javascript.count, needs.javascript.paths, 'requires Node.js');
   printLangLine('Python', needs.python.count, needs.python.paths, 'requires Pyright on PATH');
   printLangLine('Rust', needs.rust.count, needs.rust.paths, 'requires cargo on PATH');
+  printLangLine('Java', needs.java.count, needs.java.paths, 'requires javac on PATH');
 
   if (
     needs.typescript.count === 0 &&
+    needs.javascript.count === 0 &&
     needs.python.count === 0 &&
-    needs.rust.count === 0
+    needs.rust.count === 0 &&
+    needs.java.count === 0
   ) {
     console.log(
       chalk.gray(
-        '      No tsconfig / Python / Rust projects detected — structural checks still work after scan.',
+        '      No TypeScript / JavaScript / Python / Rust / Java sources detected — structural checks still work after scan.',
       ),
     );
   }
