@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { parseTscCliOutput } from './tsc-cli';
 import { parsePyrightJson } from './pyright';
 import { parseCargoJsonLines } from './cargo';
+import { parseJavacOutput } from './javac';
 
 describe('parseTscCliOutput', () => {
   it('parses standard tsc error lines', () => {
@@ -49,5 +50,20 @@ describe('parseCargoJsonLines', () => {
     assert.equal(issues.length, 1);
     assert.equal(issues[0].file, 'src/main.rs');
     assert.equal(issues[0].code, 'E0423');
+  });
+});
+
+describe('parseJavacOutput', () => {
+  it('parses Java compiler errors and warnings', () => {
+    const output = [
+      'src/Main.java:8: error: cannot find symbol',
+      'src/Main.java:12: warning: unchecked conversion',
+    ].join('\n');
+    const issues = parseJavacOutput(output);
+    assert.equal(issues.length, 2);
+    assert.equal(issues[0].file, 'src/Main.java');
+    assert.equal(issues[0].line, 8);
+    assert.equal(issues[0].severity, 'error');
+    assert.equal(issues[1].severity, 'warning');
   });
 });
