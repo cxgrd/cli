@@ -3,8 +3,10 @@ import type { CompilerLanguage } from '../toolchain/types';
 
 const SKIP_HINTS: Record<CompilerLanguage, string> = {
   typescript: 'bundled TypeScript should always run — please report a bug if you see this',
+  javascript: 'Node.js is required to run JavaScript syntax checks',
   python: 'pip install pyright',
   rust: 'install Rust from https://rustup.rs/',
+  java: 'install a JDK with javac on PATH',
 };
 
 export function collectStrictModeIssues(
