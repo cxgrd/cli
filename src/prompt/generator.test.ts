@@ -39,6 +39,38 @@ test('generates a deterministic prompt with request, per-file impact, and verifi
   assert.match(first, /cxgrd check --changed/);
 });
 
+test('omits the dependency caveat for direct dependents', () => {
+  const prompt = generateDeterministicPrompt(createSubgraph({
+    affectedFiles: [{
+      path: 'src/consumer.ts',
+      severity: 'medium',
+      reason: 'Depends on types.ts',
+      distance: 1,
+      impactType: 'direct',
+      changeRequired: false,
+    }],
+  }));
+
+  assert.match(prompt, /direct dependent/);
+  assert.doesNotMatch(prompt, /dependency alone does not show whether changes are needed/);
+});
+
+test('keeps the dependency caveat for transitive dependents', () => {
+  const prompt = generateDeterministicPrompt(createSubgraph({
+    affectedFiles: [{
+      path: 'src/consumer.ts',
+      severity: 'medium',
+      reason: 'Depends on types.ts; this link alone does not show whether changes are needed',
+      distance: 2,
+      impactType: 'transitive',
+      changeRequired: false,
+    }],
+  }));
+
+  assert.match(prompt, /transitive dependent, depth 2/);
+  assert.match(prompt, /dependency alone does not show whether changes are needed/);
+});
+
 test('preserves an explicit change action and identifies unresolved file scope', () => {
   const prompt = generateDeterministicPrompt(createSubgraph({
     changeDescription: 'Modify the cache invalidation behavior',
