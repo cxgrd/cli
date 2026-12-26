@@ -32,7 +32,11 @@ export function generateDeterministicPrompt(
     for (const file of subgraph.affectedFiles) {
       if (subgraph.seedFiles.includes(file.path)) continue;
       const distance = file.distance === 1 ? 'direct dependent' : `transitive dependent, depth ${file.distance}`;
-      const required = file.changeRequired ? 'review and update if the change requires it' : 'review for compatibility';
+      const required = file.changeRequired
+        ? 'review and update if the change requires it'
+        : file.distance > 1
+          ? 'this dependency alone does not show whether changes are needed; verify whether it uses changed behavior'
+          : 'review for compatibility';
       const layers = layerByFile.get(file.path);
       const layerNote = layers?.length ? `; architecture layer: ${layers.join(', ')}` : '';
       lines.push(
@@ -44,7 +48,7 @@ export function generateDeterministicPrompt(
 
   lines.push(
     '',
-    `Blast-radius summary: ${subgraph.riskLevel} overall risk; ${subgraph.seedFiles.length} direct target(s), ${subgraph.affectedFiles.length} affected dependent(s).`,
+    `Blast-radius summary: ${subgraph.riskLevel} overall risk; ${subgraph.seedFiles.length} direct target(s), ${subgraph.affectedFiles.length} dependent file(s) to review.`,
   );
 
   const hasResolvedFiles = subgraph.seedFiles.length > 0 || subgraph.affectedFiles.length > 0;
