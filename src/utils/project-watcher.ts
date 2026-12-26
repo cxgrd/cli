@@ -195,19 +195,22 @@ export class WatchModeUI {
     );
 
     if (result.affectedFiles.length > 0) {
-      console.log(`   → ${result.directlyAffected} direct impact(s), ${result.transitivelyAffected} transitive`);
+      console.log(
+        `   → ${result.directlyAffected} direct impact(s), ${result.transitivelyAffected} transitive`,
+      );
 
       const topFiles = result.affectedFiles.slice(0, 3);
       for (const file of topFiles) {
         const severity = file.severity.toUpperCase();
-        console.log(`      • [${severity}] ${file.path}`);
+        const impact = file.distance === 1 ? 'direct dependency' : `transitive dependency, depth ${file.distance}`;
+        console.log(`      • [${severity}] ${file.path} (${impact})`);
       }
 
       if (result.affectedFiles.length > 3) {
         console.log(`      ... and ${result.affectedFiles.length - 3} more`);
       }
     } else {
-      console.log(`   → No other files affected`);
+      console.log(`   → No dependent files found`);
     }
 
     this.changeCount++;
