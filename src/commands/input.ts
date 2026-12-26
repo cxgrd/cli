@@ -132,7 +132,7 @@ export async function inputCommand(
       timestamp: Date.now(),
       type: 'input',
       description,
-      affectedCount: result.directlyAffected + result.transitivelyAffected,
+      affectedCount: result.affectedFiles.length,
       status: 'pending',
       riskLevel: result.riskLevel,
       confidence: descriptionMatch.confidence,
@@ -197,11 +197,11 @@ function displayBlastRadiusResults(result: BlastRadiusResult, json: any): void {
 
   if (result.affectedFiles.length > 0) {
     RichOutput.blank();
-    console.log('   Top affected files:\n');
+    console.log('   Top files to review:\n');
     const displayFiles = result.affectedFiles.slice(0, 15);
     for (const file of displayFiles) {
       const severity = CLIFormatter.severity(file.severity);
-      const distanceLabel = file.distance === 1 ? '(direct)' : `(transitive, depth: ${file.distance})`;
+      const distanceLabel = file.distance === 1 ? '(direct dependency)' : `(transitive dependency, depth: ${file.distance})`;
       console.log(`   ${severity} ${file.path}`);
       console.log(`      └─ ${file.reason} ${distanceLabel}`);
     }
