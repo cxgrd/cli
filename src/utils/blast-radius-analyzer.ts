@@ -161,13 +161,16 @@ export class BlastRadiusAnalyzer {
 
     for (const dependent of dependents) {
       if (!affected.has(dependent)) {
+        const dependencyReason = `Depends on ${file.split('/').pop() || file}`;
         affected.set(dependent, {
           path: dependent,
-          reason: `Depends on ${file.split('/').pop() || file}`,
+          reason: depth === 1
+            ? dependencyReason
+            : `${dependencyReason}; this link alone does not show whether changes are needed`,
           severity: 'medium',
           distance: depth,
           impactType: depth === 1 ? 'direct' : 'transitive',
-          changeRequired: true,
+          changeRequired: false,
         });
       }
 
@@ -314,6 +317,9 @@ export class BlastRadiusAnalyzer {
     const recommendations = this.generateRecommendations(files, changeTypes, riskLevel);
     const direct = files.filter(f => f.distance === 1).length;
     const transitive = files.filter(f => f.distance > 1).length;
+    if (files.length > 0) {
+      recommendations.push('Dependency links show relationships, not proof that changes are needed; verify whether each dependent uses the changed behavior.');
+    }
 
     return {
       directlyAffected: direct,
@@ -339,7 +345,7 @@ export class BlastRadiusAnalyzer {
 
     const criticalFiles = files.filter(f => f.severity === 'critical');
     if (criticalFiles.length > 0) {
-      recs.push(` ${criticalFiles.length} critical file(s) impacted — review carefully`);
+      recs.push(` ${criticalFiles.length} critical-risk file(s) in dependency paths — verify whether they use changed behavior`);
     }
 
     for (const c of changeTypes) {
@@ -350,10 +356,10 @@ export class BlastRadiusAnalyzer {
     }
 
     if (riskLevel === 'critical' || riskLevel === 'high') {
-      recs.push(' Write additional tests for affected modules');
+      recs.push(' Write additional tests for changed targets and review dependent files for compatibility');
       recs.push(' Run full test suite before deploying');
     } else if (riskLevel === 'medium') {
-      recs.push('✓ Run tests for directly affected modules');
+      recs.push('✓ Run tests for changed targets and review dependent files for compatibility');
     }
 
     if (files.length > 15) {
